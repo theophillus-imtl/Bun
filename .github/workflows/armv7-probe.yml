@@ -97,12 +97,16 @@ jobs:
 
       - name: Record verdict
         if: always()
+        env:
+          RUST_OUTCOME: ${{ steps.rust.outcome }}
+          SMOKE_OUTCOME: ${{ steps.smoke.outcome }}
         run: |
           {
             echo '### Probe status'
-            echo 'The Rust target and C/Rust smoke-test outcomes are recorded in the preceding step results.'
-            echo 'This workflow deliberately does not attempt a full Bun build.'
-            echo 'A successful smoke test does not prove Bun or JavaScriptCore can be ported.'
+            echo "- Rust target setup: $RUST_OUTCOME"
+            echo "- C/Rust smoke build: $SMOKE_OUTCOME"
+            echo '- This workflow deliberately does not attempt a full Bun build.'
+            echo '- A successful smoke test does not prove Bun or JavaScriptCore can be ported.'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
