@@ -154,6 +154,21 @@ jobs:
           done
           echo "Generated Rust schema sources with Bun's pinned WebKit schema generator."
 
+      - name: Generate remaining Bun Rust build inputs
+        working-directory: upstream-bun
+        shell: bash
+        run: |
+          set -euxo pipefail
+          BUILD_ARGS=(--profile=debug --mode=codegen --os=linux --arch=aarch64 --abi=android --build-dir=build/debug)
+          bun scripts/build.ts "${BUILD_ARGS[@]}" --target=codegen/cpp.rs
+          bun scripts/build.ts "${BUILD_ARGS[@]}" --target=codegen/generated_resolved_source_tag.rs
+          bun scripts/build.ts "${BUILD_ARGS[@]}" --target=codegen/ErrorCode.generated.rs
+          bun scripts/build.ts "${BUILD_ARGS[@]}" --target=codegen/generated_host_exports.rs
+          for file in cpp.rs generated_resolved_source_tag.rs ErrorCode.generated.rs generated_host_exports.rs; do
+            test -s "build/debug/codegen/$file"
+            echo "Generated $file ($(wc -c < "build/debug/codegen/$file") bytes)"
+          done
+
       - name: Cross-check Bun runtime Rust crate for ARMv7 Android
         id: bunrust
         continue-on-error: true
