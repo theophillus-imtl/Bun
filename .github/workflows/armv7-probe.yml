@@ -114,6 +114,7 @@ jobs:
           export CXX_armv7_linux_androideabi="$NDK_BIN/armv7a-linux-androideabi28-clang++"
           export AR_armv7_linux_androideabi="$NDK_BIN/llvm-ar"
           export RANLIB_armv7_linux_androideabi="$NDK_BIN/llvm-ranlib"
+          git -C upstream-bun apply ../patches/arm32-bun-alloc-layout.patch
           cargo "+$RUST_TOOLCHAIN" check --manifest-path upstream-bun/Cargo.toml -p bun_runtime --target armv7-linux-androideabi --locked 2>&1 | tee bun-runtime-check.log
 
       - name: Record verdict
