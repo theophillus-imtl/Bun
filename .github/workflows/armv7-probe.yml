@@ -85,7 +85,8 @@ jobs:
           EOF
           "$NDK_BIN/llvm-readelf" -h smoke-c.o | tee c-elf-header.txt
           LINKER="$NDK_BIN/armv7a-linux-androideabi28-clang"
-          cargo "+$RUST_TOOLCHAIN" build --manifest-path smoke-rust/Cargo.toml --target armv7-linux-androideabi --release --config "target.armv7-linux-androideabi.linker=\\"$LINKER\\""
+          export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$LINKER"
+          cargo "+$RUST_TOOLCHAIN" build --manifest-path smoke-rust/Cargo.toml --target armv7-linux-androideabi --release
           "$NDK_BIN/llvm-readelf" -h smoke-rust/target/armv7-linux-androideabi/release/armv7-android-smoke | tee rust-elf-header.txt
           grep -q 'Class:.*ELF32' rust-elf-header.txt
           grep -q 'Machine:.*ARM' rust-elf-header.txt
