@@ -29,6 +29,22 @@ jobs:
           git apply --directory=vendor/rust-argon2 patches/rust-argon2/legacy-low-memory.patch
           git apply --directory=vendor/rust-argon2 patches/rust-argon2/fallible-memory.patch
 
+      - name: Set up Bun on the x86-64 build host
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install upstream Bun build-script dependencies
+        working-directory: upstream-bun
+        run: bun install --frozen-lockfile
+
+      - name: Generate Bun Rust build options for ARM Android
+        working-directory: upstream-bun
+        run: |
+          bun scripts/build.ts --profile=debug --mode=codegen --os=linux --arch=aarch64 --abi=android --build-dir=build/debug --configure-only
+          test -s build/debug/codegen/build_options.rs
+          echo "Generated build/debug/codegen/build_options.rs for the ARM Android Rust cross-check."
+
       - name: Inspect upstream architecture gates
         run: |
           python3 - <<'PY' | tee upstream-inspection.txt
