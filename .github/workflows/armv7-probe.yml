@@ -41,9 +41,10 @@ jobs:
       - name: Generate Bun Rust build options for ARM Android
         working-directory: upstream-bun
         run: |
-          bun scripts/build.ts --profile=debug --mode=codegen --os=linux --arch=aarch64 --abi=android --build-dir=build/debug --configure-only
+          bun scripts/build.ts --profile=debug --mode=codegen --os=linux --arch=aarch64 --abi=android --build-dir=build/debug
           test -s build/debug/codegen/build_options.rs
-          echo "Generated build/debug/codegen/build_options.rs for the ARM Android Rust cross-check."
+          test -s build/debug/codegen/removable_features.rs
+          echo "Generated ARM Android Rust build options and removable-feature inputs."
 
       - name: Inspect upstream architecture gates
         run: |
@@ -174,6 +175,11 @@ jobs:
               "    impl_zeroable!(libc::sigset_t);",
               "    #[cfg(not(any(target_vendor = \"apple\", all(target_os = \"android\", target_pointer_width = \"32\"))))]\n"
               "    impl_zeroable!(libc::sigset_t);",
+          )
+          replace_exact(
+              "src/zstd/decoder/destination.rs",
+              "(1 << 32) - (1 << 19)",
+              "(u32::MAX as usize) - ((1 << 19) - 1)",
           )
           PY
           cargo "+$RUST_TOOLCHAIN" check --manifest-path upstream-bun/Cargo.toml -p bun_runtime --target armv7-linux-androideabi --locked 2>&1 | tee bun-runtime-check.log
