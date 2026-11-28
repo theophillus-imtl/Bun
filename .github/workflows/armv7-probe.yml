@@ -41,7 +41,8 @@ jobs:
       - name: Generate Bun Rust build options for ARM Android
         working-directory: upstream-bun
         run: |
-          bun scripts/build.ts --profile=debug --mode=codegen --os=linux --arch=aarch64 --abi=android --build-dir=build/debug
+          bun scripts/build.ts --profile=debug --mode=codegen --os=linux --arch=aarch64 --abi=android --build-dir=build/debug --configure-only
+          bun scripts/build.ts --profile=debug --mode=codegen --os=linux --arch=aarch64 --abi=android --build-dir=build/debug --target=codegen/removable_features.rs
           test -s build/debug/codegen/build_options.rs
           test -s build/debug/codegen/removable_features.rs
           echo "Generated ARM Android Rust build options and removable-feature inputs."
