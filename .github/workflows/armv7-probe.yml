@@ -51,7 +51,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install Android SDK tools
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
 
       - name: Install Android NDK
         run: |
