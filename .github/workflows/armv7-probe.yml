@@ -17,11 +17,13 @@ jobs:
 
       - name: Fetch upstream Bun source
         run: |
-          git clone --depth=1 --filter=blob:none https://github.com/oven-sh/bun.git upstream-bun
+          git clone --depth=1 --filter=blob:none --no-checkout https://github.com/oven-sh/bun.git upstream-bun
           cd upstream-bun
           git sparse-checkout init --no-cone
-          git sparse-checkout set /scripts/build/config.ts /scripts/build/rust.ts /scripts/build/flags.ts /scripts/build/deps/webkit.ts /rust-toolchain.toml
+          git sparse-checkout set /Cargo.toml /Cargo.lock /rust-toolchain.toml /scripts/** /src/**
           git checkout
+          mkdir -p vendor/lolhtml
+          curl --fail --location --silent --show-error https://github.com/oven-sh/lol-html/archive/725ce499aa9b71e38b7a2d0a9fbb6d7294a4079e.tar.gz | tar -xz --strip-components=1 -C vendor/lolhtml
 
       - name: Inspect upstream architecture gates
         run: |
