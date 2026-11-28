@@ -125,7 +125,7 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          WEBKIT_SHA="$(sed -n 's/^export const WEBKIT_VERSION = "\\([^"]*\\)";/\\1/p' scripts/build/deps/webkit.ts | head -n1)"
+          WEBKIT_SHA="$(grep -oE '[0-9a-f]{40}' scripts/build/deps/webkit.ts | head -n1)"
           test -n "$WEBKIT_SHA"
           cd "$GITHUB_WORKSPACE"
           mkdir upstream-webkit
