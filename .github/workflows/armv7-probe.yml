@@ -1,0 +1,116 @@
+name: ARMv7 feasibility probe
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch upstream Bun source
+        run: |
+          git clone --depth=1 --filter=blob:none https://github.com/oven-sh/bun.git upstream-bun
+          cd upstream-bun
+          git sparse-checkout init --no-cone
+          git sparse-checkout set /scripts/build/config.ts /scripts/build/rust.ts /scripts/build/flags.ts /scripts/build/deps/webkit.ts /rust-toolchain.toml
+          git checkout
+
+      - name: Inspect upstream architecture gates
+        run: |
+          python3 - <<'PY' | tee upstream-inspection.txt
+          from pathlib import Path
+          import re
+          root = Path("upstream-bun")
+          checks = [
+              ("Build architecture type", root/"scripts/build/config.ts", r'export type Arch\s*=.*'),
+              ("Host architecture rejection", root/"scripts/build/config.ts", r'Unsupported host architecture[^\n]*'),
+              ("Rust Android target construction", root/"scripts/build/rust.ts", r'if \(abi === "android"\).*'),
+              ("WebKit archive architecture selection", root/"scripts/build/deps/webkit.ts", r'const arch = cfg\.arm64[^\n]*'),
+              ("Rust toolchain Android targets", root/"rust-toolchain.toml", r'"[^"]*linux-android"'),
+          ]
+          for label, path, pattern in checks:
+              data = path.read_text(errors="replace")
+              found = re.findall(pattern, data)
+              print(f"## {label}")
+              print("\n".join("- " + x for x in found[:20]) if found else "- No match")
+              print()
+          PY
+          {
+            echo '### Upstream architecture inspection'
+            echo 'BEGIN UPSTREAM INSPECTION'
+            cat upstream-inspection.txt
+            echo 'END UPSTREAM INSPECTION'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install Android SDK tools
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: |
+          sdkmanager --install "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install upstream-pinned Rust nightly and ARMv7 target
+        id: rust
+        continue-on-error: true
+        run: |
+          TOOLCHAIN="$(sed -n 's/^channel = "\([^"]*\)"/\1/p' upstream-bun/rust-toolchain.toml | head -n1)"
+          echo "Pinned Rust toolchain: $TOOLCHAIN"
+          rustup toolchain install "$TOOLCHAIN" --profile minimal
+          rustup target add armv7-linux-androideabi --toolchain "$TOOLCHAIN"
+          echo "RUST_TOOLCHAIN=$TOOLCHAIN" >> "$GITHUB_ENV"
+          rustc "+$TOOLCHAIN" --version
+
+      - name: Compile ARMv7 Android C and Rust smoke tests
+        id: smoke
+        continue-on-error: true
+        run: |
+          set -euxo pipefail
+          mkdir -p smoke-rust/src
+          printf '[package]\nname = "armv7-android-smoke"\nversion = "0.1.0"\nedition = "2021"\n' > smoke-rust/Cargo.toml
+          printf 'fn main() { println!("ARMv7 Android Rust smoke test passed"); }\n' > smoke-rust/src/main.rs
+          NDK_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          "$NDK_BIN/armv7a-linux-androideabi28-clang" -x c -c -o smoke-c.o - <<'EOF'
+          int armv7_android_c_smoke(void) { return 32; }
+          EOF
+          "$NDK_BIN/llvm-readelf" -h smoke-c.o | tee c-elf-header.txt
+          LINKER="$NDK_BIN/armv7a-linux-androideabi28-clang"
+          cargo "+$RUST_TOOLCHAIN" build --manifest-path smoke-rust/Cargo.toml --target armv7-linux-androideabi --release --config "target.armv7-linux-androideabi.linker=\"$LINKER\""
+          "$NDK_BIN/llvm-readelf" -h smoke-rust/target/armv7-linux-androideabi/release/armv7-android-smoke | tee rust-elf-header.txt
+          grep -q 'Class:.*ELF32' rust-elf-header.txt
+          grep -q 'Machine:.*ARM' rust-elf-header.txt
+          {
+            echo '### ARMv7 C/Rust cross-compilation'
+            echo 'C object and Rust executable built; the Rust output was verified as ELF32/ARM.'
+            echo 'Final runtime validation must happen on the Android ARMv7 device.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Record verdict
+        if: always()
+        run: |
+          {
+            echo '### Probe status'
+            echo '- Rust target setup: \${{ steps.rust.outcome }}'
+            echo '- C/Rust smoke build: \${{ steps.smoke.outcome }}'
+            echo '- This workflow deliberately does not attempt a full Bun build.'
+            echo '- A successful smoke test does not prove Bun or JavaScriptCore can be ported.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: armv7-feasibility-report
+          path: |
+            upstream-inspection.txt
+            c-elf-header.txt
+            rust-elf-header.txt
+          if-no-files-found: ignore
+          retention-days: 14
