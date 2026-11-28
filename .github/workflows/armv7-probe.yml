@@ -20,7 +20,7 @@ jobs:
           git clone --depth=1 --filter=blob:none --no-checkout https://github.com/oven-sh/bun.git upstream-bun
           cd upstream-bun
           git sparse-checkout init --no-cone
-          git sparse-checkout set /Cargo.toml /Cargo.lock /rust-toolchain.toml /package.json /bun.lock /scripts/** /src/** /patches/** /packages/**
+          git sparse-checkout set /Cargo.toml /Cargo.lock /rust-toolchain.toml /package.json /bun.lock /scripts/** /src/** /patches/** /packages/** /docs/** /test/**
           git checkout
           mkdir -p vendor/lolhtml
           curl --fail --location --silent --show-error https://github.com/oven-sh/lol-html/archive/725ce499aa9b71e38b7a2d0a9fbb6d7294a4079e.tar.gz | tar -xz --strip-components=1 -C vendor/lolhtml
