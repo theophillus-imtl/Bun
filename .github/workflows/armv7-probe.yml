@@ -114,7 +114,45 @@ jobs:
           export CXX_armv7_linux_androideabi="$NDK_BIN/armv7a-linux-androideabi28-clang++"
           export AR_armv7_linux_androideabi="$NDK_BIN/llvm-ar"
           export RANLIB_armv7_linux_androideabi="$NDK_BIN/llvm-ranlib"
-          git -C upstream-bun apply ../patches/arm32-bun-alloc-layout.patch
+          python3 - <<'PY'
+          from pathlib import Path
+
+          def replace_exact(path: str, old: str, new: str) -> None:
+              file = Path("upstream-bun") / path
+              text = file.read_text()
+              count = text.count(old)
+              if count != 1:
+                  raise SystemExit(f"{path}: expected one exact source match, found {count}; refusing an unsafe patch")
+              file.write_text(text.replace(old, new, 1))
+              print(f"Patched {path}")
+
+          replace_exact(
+              "src/bun_alloc/baby_vec.rs",
+              "const _: () = assert!(size_of::<BabyVec<'static, u8>>() == 24);",
+              '#[cfg(target_pointer_width = "64")]\n'
+              'const _: () = assert!(size_of::<BabyVec<\'static, u8>>() == 24);\n'
+              '#[cfg(target_pointer_width = "32")]\n'
+              'const _: () = assert!(size_of::<BabyVec<\'static, u8>>() == 16);',
+          )
+          replace_exact(
+              "src/bun_alloc/arena_box.rs",
+              "const _: () = assert!(size_of::<ArenaBox<'static, u64>>() == 8);\n"
+              "const _: () = assert!(size_of::<ArenaBox<'static, [u64]>>() == 16);\n"
+              "const _: () = assert!(size_of::<Option<ArenaBox<'static, [u64]>>>() == 16);",
+              '#[cfg(target_pointer_width = "64")]\n'
+              'const _: () = assert!(size_of::<ArenaBox<\'static, u64>>() == 8);\n'
+              '#[cfg(target_pointer_width = "32")]\n'
+              'const _: () = assert!(size_of::<ArenaBox<\'static, u64>>() == 4);\n'
+              '#[cfg(target_pointer_width = "64")]\n'
+              'const _: () = assert!(size_of::<ArenaBox<\'static, [u64]>>() == 16);\n'
+              '#[cfg(target_pointer_width = "32")]\n'
+              'const _: () = assert!(size_of::<ArenaBox<\'static, [u64]>>() == 8);\n'
+              '#[cfg(target_pointer_width = "64")]\n'
+              'const _: () = assert!(size_of::<Option<ArenaBox<\'static, [u64]>>>() == 16);\n'
+              '#[cfg(target_pointer_width = "32")]\n'
+              'const _: () = assert!(size_of::<Option<ArenaBox<\'static, [u64]>>>() == 8);',
+          )
+          PY
           cargo "+$RUST_TOOLCHAIN" check --manifest-path upstream-bun/Cargo.toml -p bun_runtime --target armv7-linux-androideabi --locked 2>&1 | tee bun-runtime-check.log
 
       - name: Record verdict
