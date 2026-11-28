@@ -179,13 +179,13 @@ jobs:
           set +e
           {
             echo "## EncodedSlice pointer-tag references"
-            rg -n -S 'isTaggedUTF16Ptr|isTaggedUTF8Ptr|TAG_UTF8_BIT|TAG_UTF16_BIT|UNTAG_MASK|Zig::untag\(|\.untagged_ptr\(|\.tagged_ptr\(' src
+            grep -RInE 'isTaggedUTF16Ptr|isTaggedUTF8Ptr|TAG_UTF8_BIT|TAG_UTF16_BIT|UNTAG_MASK|Zig::untag\(|\.untagged_ptr\(|\.tagged_ptr\(' src 2>/dev/null | head -n 250
             echo
             echo "## EncodedSlice and BunString C/C++ references"
-            rg -n -S 'EncodedSlice|BunStringImpl|BunStringTag|Zig::untag\(' src/jsc src/bun.js src 2>/dev/null
+            grep -RInE 'EncodedSlice|BunStringImpl|BunStringTag|Zig::untag\(' src 2>/dev/null | head -n 350
             echo
             echo "## 64-bit-only pointer/integer assumptions"
-            rg -n -S 'usize::BITS >= 64|1usize << (53|61|63)|size_of::<.*>\(\) == (16|20|24)' src/bun_core src/hpack src/router
+            grep -RInE 'usize::BITS >= 64|1usize << (53|61|63)|size_of::<.*>\(\) == (16|20|24)' src/bun_core src/hpack src/router 2>/dev/null | head -n 250
           } | tee "$GITHUB_WORKSPACE/arm32-pointer-audit.txt"
           exit 0
 
