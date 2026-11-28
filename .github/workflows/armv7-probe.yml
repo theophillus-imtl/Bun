@@ -171,6 +171,24 @@ jobs:
             echo "Generated $file ($(wc -c < "build/debug/codegen/$file") bytes)"
           done
 
+      - name: Audit ARM32 pointer-tag and architecture assumptions
+        working-directory: upstream-bun
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          {
+            echo "## EncodedSlice pointer-tag references"
+            rg -n -S 'isTaggedUTF16Ptr|isTaggedUTF8Ptr|TAG_UTF8_BIT|TAG_UTF16_BIT|UNTAG_MASK|Zig::untag\(|\.untagged_ptr\(|\.tagged_ptr\(' src
+            echo
+            echo "## EncodedSlice and BunString C/C++ references"
+            rg -n -S 'EncodedSlice|BunStringImpl|BunStringTag|Zig::untag\(' src/jsc src/bun.js src 2>/dev/null
+            echo
+            echo "## 64-bit-only pointer/integer assumptions"
+            rg -n -S 'usize::BITS >= 64|1usize << (53|61|63)|size_of::<.*>\(\) == (16|20|24)' src/bun_core src/hpack src/router
+          } | tee "$GITHUB_WORKSPACE/arm32-pointer-audit.txt"
+          exit 0
+
       - name: Cross-check Bun runtime Rust crate for ARMv7 Android
         id: bunrust
         continue-on-error: true
@@ -258,6 +276,7 @@ jobs:
           name: armv7-feasibility-report
           path: |
             upstream-inspection.txt
+            arm32-pointer-audit.txt
             c-elf-header.txt
             rust-elf-header.txt
             bun-runtime-check.log
