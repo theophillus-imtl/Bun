@@ -154,10 +154,10 @@ jobs:
           )
           replace_exact(
               "src/pod/foreign.rs",
-              """    #[cfg(not(target_vendor = "apple"))]
-    impl_zeroable!(libc::sigset_t);""",
-              """    #[cfg(not(any(target_vendor = "apple", all(target_os = "android", target_pointer_width = "32"))))]
-    impl_zeroable!(libc::sigset_t);""",
+              "    #[cfg(not(target_vendor = \"apple\"))]\n"
+              "    impl_zeroable!(libc::sigset_t);",
+              "    #[cfg(not(any(target_vendor = \"apple\", all(target_os = \"android\", target_pointer_width = \"32\"))))]\n"
+              "    impl_zeroable!(libc::sigset_t);",
           )
           PY
           cargo "+$RUST_TOOLCHAIN" check --manifest-path upstream-bun/Cargo.toml -p bun_runtime --target armv7-linux-androideabi --locked 2>&1 | tee bun-runtime-check.log
