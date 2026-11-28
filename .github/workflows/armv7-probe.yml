@@ -83,7 +83,7 @@ jobs:
           EOF
           "$NDK_BIN/llvm-readelf" -h smoke-c.o | tee c-elf-header.txt
           LINKER="$NDK_BIN/armv7a-linux-androideabi28-clang"
-          cargo "+$RUST_TOOLCHAIN" build --manifest-path smoke-rust/Cargo.toml --target armv7-linux-androideabi --release --config "target.armv7-linux-androideabi.linker=\"$LINKER\""
+          cargo "+$RUST_TOOLCHAIN" build --manifest-path smoke-rust/Cargo.toml --target armv7-linux-androideabi --release --config "target.armv7-linux-androideabi.linker=\\"$LINKER\\""
           "$NDK_BIN/llvm-readelf" -h smoke-rust/target/armv7-linux-androideabi/release/armv7-android-smoke | tee rust-elf-header.txt
           grep -q 'Class:.*ELF32' rust-elf-header.txt
           grep -q 'Machine:.*ARM' rust-elf-header.txt
@@ -98,10 +98,9 @@ jobs:
         run: |
           {
             echo '### Probe status'
-            echo '- Rust target setup: \${{ steps.rust.outcome }}'
-            echo '- C/Rust smoke build: \${{ steps.smoke.outcome }}'
-            echo '- This workflow deliberately does not attempt a full Bun build.'
-            echo '- A successful smoke test does not prove Bun or JavaScriptCore can be ported.'
+            echo 'The Rust target and C/Rust smoke-test outcomes are recorded in the preceding step results.'
+            echo 'This workflow deliberately does not attempt a full Bun build.'
+            echo 'A successful smoke test does not prove Bun or JavaScriptCore can be ported.'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
