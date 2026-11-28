@@ -20,11 +20,7 @@ jobs:
           git clone --depth=1 --filter=blob:none --no-checkout https://github.com/oven-sh/bun.git upstream-bun
           cd upstream-bun
           git sparse-checkout init --no-cone
-          git sparse-checkout set /Cargo.toml /Cargo.lock /rust-toolchain.toml /package.json /bun.lock /scripts/** /src/** /patches/** /packages/** /docs/** /test/** /completions/**
-          git checkout
-          mkdir -p vendor/lolhtml
-          curl --fail --location --silent --show-error https://github.com/oven-sh/lol-html/archive/725ce499aa9b71e38b7a2d0a9fbb6d7294a4079e.tar.gz | tar -xz --strip-components=1 -C vendor/lolhtml
-          mkdir -p vendor/rust-argon2
+          git sparse-checkout set /Source/JavaScriptCore/aot/ir/AOTSchema.def /Source/JavaScriptCore/aot/ir/schema/** /Source/JavaScriptCore/aot/ir/generator/** /Source/JavaScriptCore/aot/builtins/generator/**
           curl --fail --location --silent --show-error https://github.com/sru-systems/rust-argon2/archive/ed81866f163f0c7026aa6fd8388adf37242eb32a.tar.gz | tar -xz --strip-components=1 -C vendor/rust-argon2
           git apply --directory=vendor/rust-argon2 patches/rust-argon2/legacy-low-memory.patch
           git apply --directory=vendor/rust-argon2 patches/rust-argon2/fallible-memory.patch
@@ -152,9 +148,7 @@ jobs:
         run: |
           set -euxo pipefail
           AOT="$GITHUB_WORKSPACE/upstream-webkit/Source/JavaScriptCore/aot"
-          bun "$AOT/ir/generator/index.ts" \\
-            --schema "$AOT/ir/AOTSchema.def" \\
-            --rust-out "$GITHUB_WORKSPACE/upstream-bun/build/debug/codegen"
+          bun "$AOT/ir/generator/index.ts" --schema "$AOT/ir/AOTSchema.def" --rust-out "$GITHUB_WORKSPACE/upstream-bun/build/debug/codegen"
           for file in aot_schema.rs aot_schema_builtins.rs aot_schema_interface.rs AOTSchemaHash.h; do
             test -s "build/debug/codegen/$file"
             echo "Generated $file ($(wc -c < "build/debug/codegen/$file") bytes)"
