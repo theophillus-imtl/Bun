@@ -120,6 +120,47 @@ jobs:
             echo 'Final runtime validation must happen on the Android ARMv7 device.'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Fetch Bun-pinned WebKit AOT schema sources
+        working-directory: upstream-bun
+        shell: bash
+        run: |
+          set -euxo pipefail
+          WEBKIT_SHA="$(sed -n 's/^export const WEBKIT_VERSION = "\\([^"]*\\)";/\\1/p' scripts/build/deps/webkit.ts | head -n1)"
+          test -n "$WEBKIT_SHA"
+          cd "$GITHUB_WORKSPACE"
+          mkdir upstream-webkit
+          cd upstream-webkit
+          git init
+          git remote add origin https://github.com/oven-sh/WebKit.git
+          git sparse-checkout init --no-cone
+          git sparse-checkout set \\
+            /Source/JavaScriptCore/aot/ir/AOTSchema.def \\
+            /Source/JavaScriptCore/aot/ir/schema/** \\
+            /Source/JavaScriptCore/aot/ir/generator/** \\
+            /Source/JavaScriptCore/aot/builtins/generator/**
+          git fetch --depth=1 --filter=blob:none origin "$WEBKIT_SHA"
+          git checkout --detach FETCH_HEAD
+          AOT="$GITHUB_WORKSPACE/upstream-webkit/Source/JavaScriptCore/aot"
+          test -s "$AOT/ir/AOTSchema.def"
+          test -s "$AOT/ir/generator/index.ts"
+          test -d "$AOT/builtins/generator"
+          echo "Fetched Bun-pinned WebKit source $WEBKIT_SHA (AOT schema/generator paths only)."
+
+      - name: Generate Bun AOT Rust schema interfaces
+        working-directory: upstream-bun
+        shell: bash
+        run: |
+          set -euxo pipefail
+          AOT="$GITHUB_WORKSPACE/upstream-webkit/Source/JavaScriptCore/aot"
+          bun "$AOT/ir/generator/index.ts" \\
+            --schema "$AOT/ir/AOTSchema.def" \\
+            --rust-out "$GITHUB_WORKSPACE/upstream-bun/build/debug/codegen"
+          for file in aot_schema.rs aot_schema_builtins.rs aot_schema_interface.rs AOTSchemaHash.h; do
+            test -s "build/debug/codegen/$file"
+            echo "Generated $file ($(wc -c < "build/debug/codegen/$file") bytes)"
+          done
+          echo "Generated Rust schema sources with Bun's pinned WebKit schema generator."
+
       - name: Cross-check Bun runtime Rust crate for ARMv7 Android
         id: bunrust
         continue-on-error: true
