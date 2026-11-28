@@ -20,11 +20,14 @@ jobs:
           git clone --depth=1 --filter=blob:none --no-checkout https://github.com/oven-sh/bun.git upstream-bun
           cd upstream-bun
           git sparse-checkout init --no-cone
-          git sparse-checkout set /Source/JavaScriptCore/aot/ir/AOTSchema.def /Source/JavaScriptCore/aot/ir/schema/** /Source/JavaScriptCore/aot/ir/generator/** /Source/JavaScriptCore/aot/builtins/generator/**
+          git sparse-checkout set /Cargo.toml /Cargo.lock /rust-toolchain.toml /package.json /bun.lock /scripts/** /src/** /patches/** /packages/** /docs/** /test/** /completions/**
+          git checkout
+          mkdir -p vendor/lolhtml
+          curl --fail --location --silent --show-error https://github.com/oven-sh/lol-html/archive/725ce499aa9b71e38b7a2d0a9fbb6d7294a4079e.tar.gz | tar -xz --strip-components=1 -C vendor/lolhtml
+          mkdir -p vendor/rust-argon2
           curl --fail --location --silent --show-error https://github.com/sru-systems/rust-argon2/archive/ed81866f163f0c7026aa6fd8388adf37242eb32a.tar.gz | tar -xz --strip-components=1 -C vendor/rust-argon2
           git apply --directory=vendor/rust-argon2 patches/rust-argon2/legacy-low-memory.patch
           git apply --directory=vendor/rust-argon2 patches/rust-argon2/fallible-memory.patch
-
       - name: Set up Bun on the x86-64 build host
         uses: oven-sh/setup-bun@v2
         with:
@@ -129,11 +132,7 @@ jobs:
           git init
           git remote add origin https://github.com/oven-sh/WebKit.git
           git sparse-checkout init --no-cone
-          git sparse-checkout set \\
-            /Source/JavaScriptCore/aot/ir/AOTSchema.def \\
-            /Source/JavaScriptCore/aot/ir/schema/** \\
-            /Source/JavaScriptCore/aot/ir/generator/** \\
-            /Source/JavaScriptCore/aot/builtins/generator/**
+          git sparse-checkout set /Source/JavaScriptCore/aot/ir/AOTSchema.def /Source/JavaScriptCore/aot/ir/schema/** /Source/JavaScriptCore/aot/ir/generator/** /Source/JavaScriptCore/aot/builtins/generator/**
           git fetch --depth=1 --filter=blob:none origin "$WEBKIT_SHA"
           git checkout --detach FETCH_HEAD
           AOT="$GITHUB_WORKSPACE/upstream-webkit/Source/JavaScriptCore/aot"
